@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>NovaArcade — Play Unblocked Games Anywhere</title>
+    <meta
+      name="description"
+      content="An unblocked web games portal built with HTML, CSS, and JavaScript, powered by a JSON iframe game catalog."
+    />
+    <meta property="og:title" content="NovaArcade — Play Unblocked Games Anywhere" />
+    <meta
+      property="og:description"
+      content="An unblocked web games portal built with HTML, CSS, and JavaScript, powered by a JSON iframe game catalog."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/src/styles.css" />
+  </head>
+  <body id="top">
+    <!-- Top Navigation Bar -->
+    <header class="site-header">
+      <div class="container header-inner">
+        <a href="#top" class="brand" aria-label="NovaArcade Home">
+          <span class="brand-badge" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="6" width="20" height="12" rx="4"></rect>
+              <path d="M6 12h4"></path>
+              <path d="M8 10v4"></path>
+              <circle cx="15" cy="11" r="0.8" fill="currentColor"></circle>
+              <circle cx="17.5" cy="13" r="0.8" fill="currentColor"></circle>
+            </svg>
+          </span>
+          <span class="brand-name">NOVAARCADE</span>
+        </a>
+
+        <div class="search-wrap" role="search">
+          <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"></circle>
+            <path d="m21 21-4.3-4.3"></path>
+          </svg>
+          <input
+            type="search"
+            id="gameSearch"
+            class="search-input"
+            placeholder="Search games..."
+            aria-label="Search games"
+            autocomplete="off"
+          />
+          <button
+            type="button"
+            id="clearSearchBtn"
+            class="search-clear"
+            aria-label="Clear search"
+            hidden
+          >
+            &times;
+          </button>
+        </div>
+
+        <div class="header-actions">
+          <button type="button" id="requestGameBtn" class="btn-ghost">Request Game</button>
+          <button type="button" id="signInBtn" class="btn-primary">Sign In</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="container main-content">
+      <!-- Hero & Category Filters -->
+      <section class="hero" aria-labelledby="heroHeading">
+        <h1 id="heroHeading" class="hero-title">
+          Play <span class="hero-accent">Unblocked</span> Games Anywhere.
+        </h1>
+        <p class="hero-subtitle">
+          A curated collection of fast HTML5 web games loaded from a clean JSON iframe catalog.
+          No downloads, no blocked sites, just instant play.
+        </p>
+
+        <nav id="categoryBar" class="category-bar" aria-label="Game categories"></nav>
+      </section>
+
+      <!-- Loading State -->
+      <section id="loadingState" class="status-panel" aria-live="polite">
+        <div class="skeleton-grid">
+          <div class="skeleton-card"></div>
+          <div class="skeleton-card"></div>
+          <div class="skeleton-card"></div>
+        </div>
+      </section>
+
+      <!-- Error State -->
+      <section id="errorState" class="status-panel" hidden aria-live="assertive">
+        <h2 class="status-title">Could not load the games catalog</h2>
+        <p id="errorMessage" class="status-desc"></p>
+        <button type="button" id="retryLoadBtn" class="btn-primary">Retry</button>
+      </section>
+
+      <!-- Trending Now Section -->
+      <section id="trendingSection" class="catalog-section" aria-labelledby="trendingHeading" hidden>
+        <div class="section-header">
+          <h2 id="trendingHeading" class="section-title">
+            <span class="section-accent" aria-hidden="true"></span>
+            Trending Now
+          </h2>
+          <span class="section-meta">Featured picks</span>
+        </div>
+        <div id="trendingGrid" class="games-grid" data-testid="trending-grid"></div>
+      </section>
+
+      <!-- Main / Filtered Catalog Section -->
+      <section id="catalogSection" class="catalog-section" aria-labelledby="catalogHeading" hidden>
+        <div class="section-header">
+          <h2 id="catalogHeading" class="section-title">
+            <span class="section-accent" aria-hidden="true"></span>
+            More Games
+          </h2>
+          <span id="catalogCount" class="section-meta"></span>
+        </div>
+        <div id="catalogGrid" class="games-grid" data-testid="catalog-grid"></div>
+      </section>
+
+      <!-- Empty Search / Filter State -->
+      <section id="emptyState" class="status-panel" hidden aria-live="polite">
+        <h2 class="status-title">No matching games</h2>
+        <p id="emptyMessage" class="status-desc"></p>
+        <button type="button" id="resetFiltersBtn" class="btn-primary">Clear Filters</button>
+      </section>
+    </main>
+
+    <!-- Quiet Footer -->
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <p class="footer-brand">NovaArcade · <span id="footerCount">Loading catalog...</span></p>
+        <div class="footer-links">
+          <button type="button" id="footerAddBtn" class="btn-link">Add Iframe Game to JSON</button>
+        </div>
+      </div>
+    </footer>
+
+    <!-- Game Player Modal -->
+    <dialog id="playerModal" class="modal player-modal" aria-labelledby="playerTitle">
+      <div class="player-shell">
+        <div class="player-topbar">
+          <div class="player-info">
+            <h2 id="playerTitle" class="player-title">Game</h2>
+            <p class="player-sub">
+              <span id="playerCategory">Category</span>
+              <span aria-hidden="true">·</span>
+              <span id="playerControls">Controls</span>
+            </p>
+          </div>
+          <div class="player-toolbar">
+            <button type="button" id="playerFavBtn" class="btn-secondary">Favorite</button>
+            <button type="button" id="playerRestartBtn" class="btn-secondary">Restart</button>
+            <button type="button" id="playerFullscreenBtn" class="btn-secondary">Fullscreen</button>
+            <button type="button" id="playerCloseBtn" class="btn-close" aria-label="Close game player">
+              Close
+            </button>
+          </div>
+        </div>
+        <div id="playerStage" class="player-stage" data-testid="player-stage"></div>
+      </div>
+    </dialog>
+
+    <!-- Request / Add Iframe Game Modal -->
+    <dialog id="requestModal" class="modal form-modal" aria-labelledby="requestModalTitle">
+      <div class="modal-panel">
+        <div class="modal-header">
+          <div>
+            <h2 id="requestModalTitle" class="modal-title">Add or Request a Game</h2>
+            <p class="modal-subtitle">
+              Add an iframe embed to play immediately and copy its JSON block for <code>games.json</code>.
+            </p>
+          </div>
+          <button type="button" id="requestCloseBtn" class="btn-close" aria-label="Close request game dialog">
+            Close
+          </button>
+        </div>
+
+        <form id="requestForm" class="modal-form" novalidate>
+          <div class="form-row">
+            <div class="field">
+              <label for="reqTitle">Game Title</label>
+              <input id="reqTitle" name="title" type="text" placeholder="e.g. Retro Pong" required />
+              <span id="reqErrorTitle" class="field-error" role="alert"></span>
+            </div>
+            <div class="field">
+              <label for="reqCategory">Category</label>
+              <select id="reqCategory" name="category" required>
+                <option value="">Choose category</option>
+                <option value="Arcade">Arcade</option>
+                <option value="Puzzle">Puzzle</option>
+                <option value="Action">Action</option>
+                <option value="Sports">Sports</option>
+                <option value="Strategy">Strategy</option>
+                <option value="Driving">Driving</option>
+              </select>
+              <span id="reqErrorCategory" class="field-error" role="alert"></span>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="reqDesc">Short Description</label>
+            <input
+              id="reqDesc"
+              name="description"
+              type="text"
+              placeholder="A brief one-line summary of the gameplay."
+              required
+            />
+            <span id="reqErrorDesc" class="field-error" role="alert"></span>
+          </div>
+
+          <div class="field">
+            <label for="reqIframe">Iframe Embed Code or Game URL</label>
+            <textarea
+              id="reqIframe"
+              name="iframe"
+              rows="2"
+              placeholder='<iframe src="/games/neon-snake.html" allowfullscreen></iframe>'
+              required
+            ></textarea>
+            <span id="reqErrorIframe" class="field-error" role="alert"></span>
+          </div>
+
+          <div class="field">
+            <label for="reqControls">Controls Hint (Optional)</label>
+            <input
+              id="reqControls"
+              name="controls"
+              type="text"
+              placeholder="e.g. Arrow keys to move, Space to jump"
+            />
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn-primary">Add to Arcade</button>
+          </div>
+        </form>
+
+        <div id="reqSuccessBox" class="json-export" hidden aria-live="polite">
+          <div class="json-export-header">
+            <span>Added! Paste this entry into <code>public/data/games.json</code>:</span>
+            <button type="button" id="copyJsonBtn" class="btn-secondary">Copy JSON</button>
+          </div>
+          <pre id="reqJsonPreview" class="json-code"></pre>
+        </div>
+      </div>
+    </dialog>
+
+    <!-- Local Player Sign-In Modal -->
+    <dialog id="signInModal" class="modal form-modal" aria-labelledby="signInModalTitle">
+      <div class="modal-panel">
+        <div class="modal-header">
+          <div>
+            <h2 id="signInModalTitle" class="modal-title">Player Profile</h2>
+            <p class="modal-subtitle">Save a local handle in this browser to personalize your arcade.</p>
+          </div>
+          <button type="button" id="signInCloseBtn" class="btn-close" aria-label="Close sign in dialog">
+            Close
+          </button>
+        </div>
+
+        <form id="signInForm" class="modal-form" novalidate>
+          <div class="field">
+            <label for="playerNameInput">Display Name</label>
+            <input
+              id="playerNameInput"
+              name="playerName"
+              type="text"
+              placeholder="e.g. ArcadeAce"
+              maxlength="20"
+              required
+            />
+            <span id="signInError" class="field-error" role="alert"></span>
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="btn-primary">Save Profile</button>
+          </div>
+        </form>
+
+        <div id="signedInPanel" class="signed-in-panel" hidden>
+          <p class="signed-in-greeting">Signed in as <strong id="signedInName"></strong></p>
+          <p id="signedInStats" class="modal-subtitle"></p>
+          <div class="form-actions">
+            <button type="button" id="signOutBtn" class="btn-secondary">Sign Out</button>
+          </div>
+        </div>
+      </div>
+    </dialog>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

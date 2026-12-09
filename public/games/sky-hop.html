@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sky Hop</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    body {
+      background: #070d19;
+      color: #f8fafc;
+      font-family: system-ui, -apple-system, sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      overflow: hidden;
+    }
+    .stage { position: relative; width: 420px; max-width: 96vw; height: 580px; max-height: 94vh; }
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      border-radius: 14px;
+      border: 1px solid rgba(148,163,184,0.2);
+      background: linear-gradient(180deg, #0b1636 0%, #172554 100%);
+    }
+    .hud {
+      position: absolute;
+      top: 12px;
+      left: 14px;
+      right: 14px;
+      display: flex;
+      justify-content: space-between;
+      font-weight: 700;
+      font-size: 14px;
+      font-variant-numeric: tabular-nums;
+      pointer-events: none;
+    }
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(7, 13, 25, 0.78);
+      border-radius: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      text-align: center;
+      padding: 20px;
+    }
+    .overlay.hidden { display: none; }
+    .btn {
+      background: #22d3ee;
+      color: #061325;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 22px;
+      font-weight: 700;
+      font-size: 15px;
+      cursor: pointer;
+    }
+    .btn:hover { background: #38bdf8; }
+    p { color: #cbd5e1; font-size: 14px; max-width: 280px; }
+  </style>
+</head>
+<body>
+  <div class="stage">
+    <canvas id="game" width="420" height="580"></canvas>
+    <div class="hud">
+      <span>Score: <span id="score">0</span></span>
+      <span>Best: <span id="best">0</span></span>
+    </div>
+    <div class="overlay" id="overlay">
+      <h2 id="title">Sky Hop</h2>
+      <p id="sub">Use Left / Right arrows or A / D to bounce higher across platforms. Watch for golden spring boosts!</p>
+      <button class="btn" id="startBtn" type="button">Start Climbing</button>
+    </div>
+  </div>
+  <script>
+    const canvas = document.getElementById('game');
+    const ctx = canvas.getContext('2d');
+    const scoreEl = document.getElementById('score');
+    const bestEl = document.getElementById('best');
+    const overlay = document.getElementById('overlay');
+    const titleEl = document.getElementById('title');
+    const subEl = document.getElementById('sub');
+    const startBtn = document.getElementById('startBtn');
+
+    let best = Number(localStorage.getItem('nova_skyhop_best') || 0);
+    bestEl.textContent = best;
+
+    const keys = { left: false, right: false };
+    let player, platforms, stars, score, running = false, rafId = null;
+
+    function createStars() {
+      return Array.from({ length: 42 }, () => ({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        r: Math.random() * 1.6 + 0.5
+      }));
+    }
+
+    function reset() {
+      stars = createStars();
+      score = 0;
+      scoreEl.textContent = '0';
+      player = { x: 194, y: 460, w: 32, h: 32, vx: 0, vy: -11.5 };
+      platforms = [{ x: 165, y: 525, w: 90, h: 12, type: 'solid', dx: 0 }];
+      for (let i = 1; i < 11; i++) {
+        const y = 525 - i * 54;
+        const roll = Math.random();
+        platforms.push({
+          x: Math.random() * (canvas.width - 80),
+          y,
+          w: 76,
+          h: 12,
+          type: roll > 0.84 ? 'spring' : roll > 0.62 ? 'moving' : 'solid',
+          dx: roll > 0.62 && roll <= 0.84 ? (Math.random() < 0.5 ? 1.8 : -1.8) : 0
+        });
+      }
+      running = true;
+      overlay.classList.add('hidden');
+      if (rafId) cancelAnimationFrame(rafId);
+      loop();
+    }
+
+    function update() {
+      if (keys.left) player.vx = -5.2;
+      else if (keys.right) player.vx = 5.2;
+      else player.vx *= 0.82;
+
+      player.x += player.vx;
+      if (player.x + player.w < 0) player.x = canvas.width;
+      if (player.x > canvas.width) player.x = -player.w;
+
+      player.vy += 0.36;
+      player.y += player.vy;
+
+      for (const p of platforms) {
+        if (p.dx) {
+          p.x += p.dx;
+          if (p.x <= 4 || p.x + p.w >= canvas.width - 4) p.dx *= -1;
+        }
+        if (
+          player.vy > 0 &&
+          player.x + player.w - 6 > p.x &&
+          player.x + 6 < p.x + p.w &&
+          player.y + player.h >= p.y &&
+          player.y + player.h <= p.y + p.h + player.vy + 4
+        ) {
+          player.vy = p.type === 'spring' ? -16.5 : -11.4;
+        }
+      }
+
+      if (player.y < 230) {
+        const diff = 230 - player.y;
+        player.y = 230;
+        score += Math.round(diff * 0.4);
+        scoreEl.textContent = score;
+        if (score > best) {
+          best = score;
+          bestEl.textContent = best;
+          localStorage.setItem('nova_skyhop_best', String(best));
+        }
+        for (const p of platforms) p.y += diff;
+        for (const s of stars) s.y = (s.y + diff * 0.25) % canvas.height;
+      }
+
+      platforms = platforms.filter(p => p.y < canvas.height + 20);
+      while (platforms.length < 11) {
+        const topY = Math.min(...platforms.map(p => p.y));
+        const roll = Math.random();
+        platforms.push({
+          x: Math.random() * (canvas.width - 80),
+          y: topY - (48 + Math.random() * 18),
+          w: 76,
+          h: 12,
+          type: roll > 0.85 ? 'spring' : roll > 0.58 ? 'moving' : 'solid',
+          dx: roll > 0.58 && roll <= 0.85 ? (Math.random() < 0.5 ? 2.1 : -2.1) : 0
+        });
+      }
+
+      if (player.y > canvas.height + 30) {
+        running = false;
+        titleEl.textContent = 'Game Over';
+        subEl.textContent = 'Final height score: ' + score + '. Ready for another climb?';
+        startBtn.textContent = 'Play Again';
+        overlay.classList.remove('hidden');
+      }
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = 'rgba(226, 232, 240, 0.55)';
+      for (const s of stars) {
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      for (const p of platforms) {
+        ctx.fillStyle = p.type === 'spring' ? '#facc15' : p.type === 'moving' ? '#38bdf8' : '#34d399';
+        ctx.beginPath();
+        ctx.roundRect(p.x, p.y, p.w, p.h, 6);
+        ctx.fill();
+      }
+      // Player jumper
+      ctx.fillStyle = '#4ade80';
+      ctx.beginPath();
+      ctx.roundRect(player.x, player.y, player.w, player.h, 10);
+      ctx.fill();
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(player.x + 11, player.y + 12, 3, 0, Math.PI * 2);
+      ctx.arc(player.x + 22, player.y + 12, 3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    function loop() {
+      if (!running) return;
+      update();
+      draw();
+      rafId = requestAnimationFrame(loop);
+    }
+
+    window.addEventListener('keydown', e => {
+      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = true;
+      if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = true;
+      if (e.key === ' ' && !running) reset();
+    });
+    window.addEventListener('keyup', e => {
+      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = false;
+      if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = false;
+    });
+    startBtn.addEventListener('click', reset);
+
+    // Render idle preview behind start overlay
+    stars = createStars();
+    platforms = [{ x: 165, y: 500, w: 90, h: 12, type: 'solid', dx: 0 }, { x: 90, y: 410, w: 76, h: 12, type: 'moving', dx: 0 }, { x: 250, y: 320, w: 76, h: 12, type: 'spring', dx: 0 }];
+    player = { x: 194, y: 455, w: 32, h: 32, vx: 0, vy: 0 };
+    draw();
+  </script>
+</body>
+</html>

@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Striker Cup</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    body { background: #070d19; color: #f8fafc; font-family: system-ui, -apple-system, sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; gap: 10px; }
+    .hud { width: 680px; max-width: 95vw; display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 14px; font-variant-numeric: tabular-nums; }
+    canvas { width: 680px; max-width: 95vw; aspect-ratio: 16/10; border-radius: 12px; border: 1px solid rgba(148,163,184,0.2); cursor: crosshair; }
+    .btn { background: #22d3ee; color: #061325; border: none; border-radius: 8px; padding: 6px 14px; font-weight: 700; cursor: pointer; }
+    .msg { font-size: 13px; color: #cbd5e1; min-height: 20px; }
+  </style>
+</head>
+<body>
+  <div class="hud">
+    <span>Goals: <strong id="goals">0</strong> / 5</span>
+    <span>Shot: <strong id="shot">1</strong> / 5</span>
+    <button class="btn" id="reset" type="button">New Match</button>
+  </div>
+  <canvas id="c" width="680" height="425"></canvas>
+  <div class="msg" id="msg">Click inside the goal to aim and curve your penalty shot!</div>
+  <script>
+    const canvas = document.getElementById('c');
+    const ctx = canvas.getContext('2d');
+    const goalsEl = document.getElementById('goals');
+    const shotEl = document.getElementById('shot');
+    const msgEl = document.getElementById('msg');
+
+    const goal = { x: 140, y: 78, w: 400, h: 160 };
+    let goals = 0, shots = 0, anim = null;
+    let keeper = { x: 340, y: 175, targetX: 340 };
+    let ball = { x: 340, y: 365, r: 16, tx: 340, ty: 365, t: 0 };
+
+    function resetMatch() {
+      goals = 0; shots = 0; anim = null;
+      keeper = { x: 340, y: 175, targetX: 340 };
+      ball = { x: 340, y: 365, r: 16, tx: 340, ty: 365, t: 0 };
+      goalsEl.textContent = '0';
+      shotEl.textContent = '1';
+      msgEl.textContent = 'Click inside the goal to aim and curve your penalty shot!';
+    }
+
+    function shoot(tx, ty) {
+      if (anim || shots >= 5) return;
+      shots++;
+      const diveZones = [190, 265, 340, 415, 490];
+      keeper.targetX = diveZones[Math.floor(Math.random() * diveZones.length)];
+      ball.tx = Math.max(goal.x + 18, Math.min(goal.x + goal.w - 18, tx));
+      ball.ty = Math.max(goal.y + 18, Math.min(goal.y + goal.h - 14, ty));
+      ball.t = 0;
+      anim = 'flying';
+    }
+
+    function draw() {
+      // Sky & Stadium
+      const sky = ctx.createLinearGradient(0, 0, 0, 240);
+      sky.addColorStop(0, '#071126');
+      sky.addColorStop(1, '#10213d');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, 680, 240);
+
+      // Pitch
+      ctx.fillStyle = '#14532d';
+      ctx.fillRect(0, 238, 680, 187);
+      ctx.fillStyle = '#166534';
+      ctx.fillRect(0, 275, 680, 45);
+      ctx.fillRect(0, 355, 680, 45);
+
+      // Goal net
+      ctx.fillStyle = 'rgba(248,250,252,0.06)';
+      ctx.fillRect(goal.x, goal.y, goal.w, goal.h);
+      ctx.strokeStyle = 'rgba(226,232,240,0.18)';
+      ctx.lineWidth = 1;
+      for (let x = goal.x; x <= goal.x + goal.w; x += 25) {
+        ctx.beginPath(); ctx.moveTo(x, goal.y); ctx.lineTo(x, goal.y + goal.h); ctx.stroke();
+      }
+      for (let y = goal.y; y <= goal.y + goal.h; y += 20) {
+        ctx.beginPath(); ctx.moveTo(goal.x, y); ctx.lineTo(goal.x + goal.w, y); ctx.stroke();
+      }
+      ctx.strokeStyle = '#f8fafc';
+      ctx.lineWidth = 6;
+      ctx.strokeRect(goal.x, goal.y, goal.w, goal.h);
+
+      // Keeper
+      ctx.fillStyle = '#f59e0b';
+      ctx.beginPath();
+      ctx.roundRect(keeper.x - 24, keeper.y - 34, 48, 66, 10);
+      ctx.fill();
+      ctx.fillStyle = '#fef3c7';
+      ctx.beginPath();
+      ctx.arc(keeper.x, keeper.y - 46, 12, 0, Math.PI * 2);
+      ctx.fill();
+      // Gloves
+      ctx.fillStyle = '#22d3ee';
+      ctx.beginPath();
+      ctx.arc(keeper.x - 32, keeper.y - 8, 9, 0, Math.PI * 2);
+      ctx.arc(keeper.x + 32, keeper.y - 8, 9, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Ball
+      ctx.fillStyle = '#f8fafc';
+      ctx.beginPath();
+      ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      if (anim === 'flying') {
+        ball.t += 0.055;
+        const p = Math.min(1, ball.t);
+        ball.x = 340 + (ball.tx - 340) * p;
+        ball.y = 365 + (ball.ty - 365) * p - Math.sin(p * Math.PI) * 32;
+        ball.r = 16 - 5 * p;
+        keeper.x += (keeper.targetX - keeper.x) * 0.14;
+        if (p >= 1) {
+          anim = 'settled';
+          const saved = Math.abs(ball.x - keeper.x) < 46 && Math.abs(ball.y - keeper.y) < 58;
+          if (!saved) {
+            goals++;
+            goalsEl.textContent = goals;
+            msgEl.textContent = shots >= 5 ? `Full time! You scored ${goals} / 5 goals.` : 'GOAL! Top corner finish!';
+          } else {
+            msgEl.textContent = shots >= 5 ? `Full time! You scored ${goals} / 5 goals.` : 'Saved by the keeper! Try another corner.';
+          }
+          setTimeout(() => {
+            if (shots < 5) {
+              shotEl.textContent = shots + 1;
+              keeper.x = 340;
+              ball = { x: 340, y: 365, r: 16, tx: 340, ty: 365, t: 0 };
+              anim = null;
+            }
+          }, 950);
+        }
+      }
+      requestAnimationFrame(draw);
+    }
+
+    canvas.addEventListener('click', e => {
+      const rect = canvas.getBoundingClientRect();
+      const x = (e.clientX - rect.left) * (canvas.width / rect.width);
+      const y = (e.clientY - rect.top) * (canvas.height / rect.height);
+      shoot(x, y);
+    });
+    document.getElementById('reset').addEventListener('click', resetMatch);
+    resetMatch();
+    draw();
+  </script>
+</body>
+</html>

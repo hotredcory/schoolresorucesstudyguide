@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" fill="none">
+  <defs>
+    <linearGradient id="bbBg" x1="0" y1="0" x2="640" y2="360" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0C162D"/>
+      <stop offset="100%" stop-color="#070D1B"/>
+    </linearGradient>
+    <linearGradient id="bbPaddle" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#22D3EE"/>
+      <stop offset="100%" stop-color="#3B82F6"/>
+    </linearGradient>
+    <radialGradient id="bbGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="640" height="360" fill="url(#bbBg)"/>
+  <g opacity="0.14" stroke="#64748B" stroke-width="1">
+    <path d="M0 60H640M0 120H640M0 180H640M0 240H640M0 300H640"/>
+    <path d="M80 0V360M160 0V360M240 0V360M320 0V360M400 0V360M480 0V360M560 0V360"/>
+  </g>
+  <!-- Brick Rows -->
+  <g>
+    <rect x="64" y="48" width="76" height="24" rx="5" fill="#F43F5E"/>
+    <rect x="150" y="48" width="76" height="24" rx="5" fill="#F43F5E"/>
+    <rect x="236" y="48" width="76" height="24" rx="5" fill="#F43F5E"/>
+    <rect x="322" y="48" width="76" height="24" rx="5" fill="#F43F5E"/>
+    <rect x="408" y="48" width="76" height="24" rx="5" fill="#F43F5E"/>
+    <rect x="494" y="48" width="76" height="24" rx="5" fill="#F43F5E"/>
+
+    <rect x="64" y="82" width="76" height="24" rx="5" fill="#F59E0B"/>
+    <rect x="150" y="82" width="76" height="24" rx="5" fill="#F59E0B"/>
+    <rect x="236" y="82" width="76" height="24" rx="5" fill="#F59E0B"/>
+    <rect x="408" y="82" width="76" height="24" rx="5" fill="#F59E0B"/>
+    <rect x="494" y="82" width="76" height="24" rx="5" fill="#F59E0B"/>
+
+    <rect x="64" y="116" width="76" height="24" rx="5" fill="#10B981"/>
+    <rect x="150" y="116" width="76" height="24" rx="5" fill="#10B981"/>
+    <rect x="408" y="116" width="76" height="24" rx="5" fill="#10B981"/>
+    <rect x="494" y="116" width="76" height="24" rx="5" fill="#10B981"/>
+
+    <rect x="64" y="150" width="76" height="24" rx="5" fill="#38BDF8"/>
+    <rect x="494" y="150" width="76" height="24" rx="5" fill="#38BDF8"/>
+  </g>
+  <!-- Shatter sparks -->
+  <rect x="330" y="114" width="12" height="10" rx="2" fill="#F59E0B" transform="rotate(-18 330 114)"/>
+  <rect x="366" y="128" width="10" height="8" rx="2" fill="#10B981" transform="rotate(24 366 128)"/>
+  <rect x="302" y="132" width="9" height="9" rx="2" fill="#38BDF8" transform="rotate(14 302 132)"/>
+  <!-- Ball trail & ball -->
+  <path d="M294 294 L350 184 L334 118" stroke="#38BDF8" stroke-width="3" stroke-dasharray="6 6" opacity="0.55"/>
+  <circle cx="350" cy="184" r="34" fill="url(#bbGlow)"/>
+  <circle cx="350" cy="184" r="11" fill="#F8FAFC"/>
+  <!-- Paddle -->
+  <rect x="220" y="300" width="150" height="18" rx="9" fill="url(#bbPaddle)"/>
+  <rect x="234" y="304" width="122" height="5" rx="2.5" fill="#E0F2FE" opacity="0.65"/>
+</svg>

@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Drift Hunter</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    body {
+      background: #070d19;
+      color: #f8fafc;
+      font-family: system-ui, -apple-system, sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      overflow: hidden;
+    }
+    .stage { position: relative; width: 760px; max-width: 96vw; aspect-ratio: 16 / 10; }
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      border-radius: 14px;
+      border: 1px solid rgba(148,163,184,0.2);
+      background: #0d1626;
+    }
+    .hud {
+      position: absolute;
+      top: 12px;
+      left: 16px;
+      right: 16px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 14px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      pointer-events: none;
+    }
+    .pill { background: rgba(7,13,25,0.75); padding: 6px 12px; border-radius: 8px; border: 1px solid rgba(148,163,184,0.2); }
+    .accent { color: #38bdf8; }
+    .controls {
+      position: absolute;
+      bottom: 12px;
+      left: 16px;
+      right: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: #94a3b8;
+    }
+    .btn {
+      background: #22d3ee;
+      color: #061325;
+      border: none;
+      border-radius: 8px;
+      padding: 6px 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="stage">
+    <canvas id="track" width="760" height="475"></canvas>
+    <div class="hud">
+      <div class="pill">Drift Points: <span id="pts" class="accent">0</span></div>
+      <div class="pill">Combo: <span id="combo" class="accent">1.0x</span></div>
+      <div class="pill">Speed: <span id="spd">0</span> km/h</div>
+    </div>
+    <div class="controls">
+      <span>WASD / Arrows to steer &amp; accelerate · Hold Space for handbrake drift</span>
+      <button class="btn" id="resetBtn" type="button">Reset Car</button>
+    </div>
+  </div>
+  <script>
+    const canvas = document.getElementById('track');
+    const ctx = canvas.getContext('2d');
+    const ptsEl = document.getElementById('pts');
+    const comboEl = document.getElementById('combo');
+    const spdEl = document.getElementById('spd');
+
+    const keys = {};
+    let car, marks, smoke, points, combo;
+
+    function reset() {
+      car = { x: 380, y: 382, angle: 0, vx: 0, vy: 0, speed: 0 };
+      marks = [];
+      smoke = [];
+      points = 0;
+      combo = 1;
+      ptsEl.textContent = '0';
+      comboEl.textContent = '1.0x';
+    }
+
+    function drawTrack() {
+      ctx.fillStyle = '#0c1524';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Outer asphalt circuit
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 114;
+      ctx.beginPath();
+      ctx.roundRect(110, 88, 540, 298, 128);
+      ctx.stroke();
+
+      // Track borders
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.roundRect(53, 31, 654, 412, 180);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#f59e0b';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.roundRect(167, 145, 426, 184, 74);
+      ctx.stroke();
+
+      // Center dashed line
+      ctx.save();
+      ctx.strokeStyle = 'rgba(226,232,240,0.22)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([16, 16]);
+      ctx.beginPath();
+      ctx.roundRect(110, 88, 540, 298, 128);
+      ctx.stroke();
+      ctx.restore();
+
+      // Start finish strip
+      ctx.fillStyle = '#f8fafc';
+      for (let i = 0; i < 6; i++) {
+        ctx.fillRect(376 + (i % 2) * 8, 332 + i * 16, 8, 16);
+      }
+    }
+
+    function step() {
+      const accel = (keys.ArrowUp || keys.w || keys.W) ? 0.24 : 0;
+      const brake = (keys.ArrowDown || keys.s || keys.S) ? -0.18 : 0;
+      const handbrake = !!keys[' '];
+      const steer = ((keys.ArrowRight || keys.d || keys.D) ? 1 : 0) - ((keys.ArrowLeft || keys.a || keys.A) ? 1 : 0);
+
+      const forwardX = Math.cos(car.angle);
+      const forwardY = Math.sin(car.angle);
+
+      car.vx += forwardX * (accel + brake);
+      car.vy += forwardY * (accel + brake);
+
+      const speed = Math.hypot(car.vx, car.vy);
+      if (speed > 0.2) {
+        car.angle += steer * (handbrake ? 0.085 : 0.056) * Math.min(speed / 3, 1.15);
+      }
+
+      // Grip vs Drift lateral damping
+      const rightX = -Math.sin(car.angle);
+      const rightY = Math.cos(car.angle);
+      const forwardVel = car.vx * forwardX + car.vy * forwardY;
+      const lateralVel = car.vx * rightX + car.vy * rightY;
+
+      const grip = handbrake ? 0.94 : 0.87;
+      const dampedLateral = lateralVel * grip;
+      const dampedForward = forwardVel * (handbrake ? 0.982 : 0.988);
+
+      car.vx = forwardX * dampedForward + rightX * dampedLateral;
+      car.vy = forwardY * dampedForward + rightY * dampedLateral;
+
+      const maxSpd = 7.4;
+      const curSpd = Math.hypot(car.vx, car.vy);
+      if (curSpd > maxSpd) {
+        car.vx = (car.vx / curSpd) * maxSpd;
+        car.vy = (car.vy / curSpd) * maxSpd;
+      }
+
+      car.x = Math.max(62, Math.min(canvas.width - 62, car.x + car.vx));
+      car.y = Math.max(42, Math.min(canvas.height - 42, car.y + car.vy));
+
+      const drifting = Math.abs(lateralVel) > 1.25 && curSpd > 2.2;
+      if (drifting) {
+        combo = Math.min(5, combo + 0.012);
+        points += Math.round(Math.abs(lateralVel) * combo * 2);
+        marks.push({ x: car.x - forwardX * 14, y: car.y - forwardY * 14, a: 0.45 });
+        smoke.push({ x: car.x - forwardX * 16, y: car.y - forwardY * 16, r: 5, a: 0.5 });
+      } else {
+        combo = Math.max(1, combo - 0.015);
+      }
+
+      if (marks.length > 220) marks.shift();
+      for (const s of smoke) { s.r += 0.35; s.a -= 0.018; }
+      smoke = smoke.filter(s => s.a > 0);
+
+      ptsEl.textContent = points;
+      comboEl.textContent = combo.toFixed(1) + 'x';
+      spdEl.textContent = Math.round(curSpd * 24);
+    }
+
+    function render() {
+      drawTrack();
+      for (const m of marks) {
+        ctx.fillStyle = `rgba(15, 23, 42, ${m.a})`;
+        ctx.fillRect(m.x - 2, m.y - 2, 5, 5);
+      }
+      for (const s of smoke) {
+        ctx.fillStyle = `rgba(203, 213, 225, ${s.a})`;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.save();
+      ctx.translate(car.x, car.y);
+      ctx.rotate(car.angle);
+      ctx.fillStyle = '#0ea5e9';
+      ctx.beginPath();
+      ctx.roundRect(-18, -10, 36, 20, 5);
+      ctx.fill();
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(-5, -7, 14, 14);
+      ctx.fillStyle = '#fbbf24';
+      ctx.fillRect(15, -8, 3, 5);
+      ctx.fillRect(15, 3, 3, 5);
+      ctx.fillStyle = '#ef4444';
+      ctx.fillRect(-18, -8, 3, 5);
+      ctx.fillRect(-18, 3, 3, 5);
+      ctx.restore();
+    }
+
+    function loop() {
+      step();
+      render();
+      requestAnimationFrame(loop);
+    }
+
+    window.addEventListener('keydown', e => {
+      if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key)) e.preventDefault();
+      keys[e.key] = true;
+    });
+    window.addEventListener('keyup', e => { keys[e.key] = false; });
+    document.getElementById('resetBtn').addEventListener('click', reset);
+
+    reset();
+    loop();
+  </script>
+</body>
+</html>

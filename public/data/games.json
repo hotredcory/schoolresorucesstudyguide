@@ -1,0 +1,112 @@
+{
+  "categories": [
+    "All",
+    "Arcade",
+    "Puzzle",
+    "Action",
+    "Sports",
+    "Strategy",
+    "Driving"
+  ],
+  "games": [
+    {
+      "id": "2048",
+      "title": "2048",
+      "description": "The classic addictive number merging game. Slide tiles and reach the 2048 tile!",
+      "category": "Puzzle",
+      "tags": ["Puzzle", "Numbers", "Classic"],
+      "trending": true,
+      "thumbnail": "/src/assets/images/cover_2048_puzzle_1796788363108.jpg",
+      "controls": "Arrow keys or WASD to merge tiles",
+      "iframe": "<iframe src=\"/games/2048.html\" title=\"2048\" allow=\"fullscreen\" allowfullscreen></iframe>"
+    },
+    {
+      "id": "doodle-jump-clone",
+      "title": "Sky Hop",
+      "description": "Jump through floating platforms, hit spring boosts, and climb as high as you can.",
+      "category": "Arcade",
+      "tags": ["Arcade", "Retro", "Skill"],
+      "trending": true,
+      "thumbnail": "/src/assets/images/cover_sky_hop_1796788362090.jpg",
+      "controls": "Left / Right arrows or A / D to steer",
+      "iframe": "<iframe src=\"/games/sky-hop.html\" title=\"Sky Hop\" allow=\"fullscreen\" allowfullscreen></iframe>"
+    },
+    {
+      "id": "drift-hunter",
+      "title": "Drift Hunter",
+      "description": "Perform smooth sideways drifts around wet hairpin turns and rack up combo points.",
+      "category": "Driving",
+      "tags": ["Driving", "Racing", "Drift"],
+      "trending": true,
+      "thumbnail": "/src/assets/images/cover_drift_hunter_1796788362657.jpg",
+      "controls": "WASD or Arrow keys to drive, Space to handbrake drift",
+      "iframe": "<iframe src=\"/games/drift-hunter.html\" title=\"Drift Hunter\" allow=\"fullscreen\" allowfullscreen></iframe>"
+    },
+    {
+      "id": "neon-snake",
+      "title": "Neon Snake",
+      "description": "Weave across the grid collecting energy orbs while avoiding walls and your growing tail.",
+      "category": "Arcade",
+      "tags": ["Arcade", "Classic", "Endless"],
+      "trending": false,
+      "thumbnail": "/src/assets/images/cover_neon_snake_1796788364275.jpg",
+      "controls": "Arrow keys or WASD to turn, Space to pause",
+      "iframe": "<iframe src=\"/games/neon-snake.html\" title=\"Neon Snake\" allow=\"fullscreen\" allowfullscreen></iframe>"
+    },
+    {
+      "id": "asteroid-blaster",
+      "title": "Asteroid Blaster",
+      "description": "Pilot your interceptor through dense asteroid belts and clear incoming waves.",
+      "category": "Action",
+      "tags": ["Action", "Space", "Shooter"],
+      "trending": false,
+      "thumbnail": "/src/assets/images/cover_asteroid_blaster_1796788363521.jpg",
+      "controls": "A/D or Left/Right to rotate, W/Up to thrust, Space to fire",
+      "iframe": "<iframe src=\"/games/asteroid-blaster.html\" title=\"Asteroid Blaster\" allow=\"fullscreen\" allowfullscreen></iframe>"
+    },
+    {
+      "id": "striker-cup",
+      "title": "Striker Cup",
+      "description": "Curve shots past the diving keeper in a five-round floodlit penalty shootout.",
+      "category": "Sports",
+      "tags": ["Sports", "Soccer", "Reflex"],
+      "trending": false,
+      "thumbnail": "/src/assets/images/cover_striker_cup_1796788364939.jpg",
+      "controls": "Click inside the goal to aim and shoot",
+      "iframe": "<iframe src=\"/games/striker-cup.html\" title=\"Striker Cup\" allow=\"fullscreen\" allowfullscreen></iframe>"
+    },
+    {
+      "id": "brick-breaker",
+      "title": "Brick Breaker",
+      "description": "Deflect the kinetic orb to shatter fortified brick layers and keep your rally alive.",
+      "category": "Action",
+      "tags": ["Action", "Paddle", "Retro"],
+      "trending": false,
+      "thumbnail": "/covers/brick-breaker.svg",
+      "controls": "Mouse move or Left / Right arrows to move paddle",
+      "iframe": "<iframe src=\"/games/brick-breaker.html\" title=\"Brick Breaker\" allow=\"fullscreen\" allowfullscreen></iframe>"
+    },
+    {
+      "id": "tactical-grid",
+      "title": "Tactical Grid",
+      "description": "Outthink the board opponent by dropping discs to link four in a row first.",
+      "category": "Strategy",
+      "tags": ["Strategy", "Board", "Logic"],
+      "trending": false,
+      "thumbnail": "/covers/tactical-grid.svg",
+      "controls": "Click any column to drop your disc",
+      "iframe": "<iframe src=\"/games/tactical-grid.html\" title=\"Tactical Grid\" allow=\"fullscreen\" allowfullscreen></iframe>"
+    },
+    {
+      "id": "memory-matrix",
+      "title": "Memory Matrix",
+      "description": "Memorize the lit tile pattern in seconds and recall every cell to advance.",
+      "category": "Puzzle",
+      "tags": ["Puzzle", "Memory", "Focus"],
+      "trending": false,
+      "thumbnail": "/covers/memory-matrix.svg",
+      "controls": "Click tiles to reproduce the highlighted pattern",
+      "iframe": "<iframe src=\"/games/memory-matrix.html\" title=\"Memory Matrix\" allow=\"fullscreen\" allowfullscreen></iframe>"
+    }
+  ]
+}

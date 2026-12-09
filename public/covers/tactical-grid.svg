@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" fill="none">
+  <defs>
+    <linearGradient id="tgBg" x1="0" y1="0" x2="640" y2="360" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0B1426"/>
+      <stop offset="100%" stop-color="#060B16"/>
+    </linearGradient>
+    <linearGradient id="tgBoard" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1E3A8A"/>
+      <stop offset="100%" stop-color="#172554"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="360" fill="url(#tgBg)"/>
+  <!-- Floating top disc dropping -->
+  <circle cx="320" cy="36" r="19" fill="#22D3EE"/>
+  <circle cx="320" cy="36" r="13" stroke="#A5F3FC" stroke-width="2" opacity="0.7"/>
+  <!-- Board frame -->
+  <rect x="132" y="66" width="376" height="266" rx="18" fill="url(#tgBoard)" stroke="#3B82F6" stroke-opacity="0.35" stroke-width="2"/>
+  <!-- 7x5 visible slots -->
+  <g>
+    <!-- Row 1 -->
+    <circle cx="170" cy="106" r="19" fill="#0B1324"/><circle cx="220" cy="106" r="19" fill="#0B1324"/><circle cx="270" cy="106" r="19" fill="#0B1324"/><circle cx="320" cy="106" r="19" fill="#0B1324"/><circle cx="370" cy="106" r="19" fill="#0B1324"/><circle cx="420" cy="106" r="19" fill="#0B1324"/><circle cx="470" cy="106" r="19" fill="#0B1324"/>
+    <!-- Row 2 -->
+    <circle cx="170" cy="154" r="19" fill="#0B1324"/><circle cx="220" cy="154" r="19" fill="#0B1324"/><circle cx="270" cy="154" r="19" fill="#F59E0B"/><circle cx="320" cy="154" r="19" fill="#0B1324"/><circle cx="370" cy="154" r="19" fill="#22D3EE"/><circle cx="420" cy="154" r="19" fill="#0B1324"/><circle cx="470" cy="154" r="19" fill="#0B1324"/>
+    <!-- Row 3 -->
+    <circle cx="170" cy="202" r="19" fill="#0B1324"/><circle cx="220" cy="202" r="19" fill="#F59E0B"/><circle cx="270" cy="202" r="19" fill="#22D3EE"/><circle cx="320" cy="202" r="19" fill="#22D3EE"/><circle cx="370" cy="202" r="19" fill="#F59E0B"/><circle cx="420" cy="202" r="19" fill="#0B1324"/><circle cx="470" cy="202" r="19" fill="#0B1324"/>
+    <!-- Row 4 -->
+    <circle cx="170" cy="250" r="19" fill="#0B1324"/><circle cx="220" cy="250" r="19" fill="#22D3EE"/><circle cx="270" cy="250" r="19" fill="#F59E0B"/><circle cx="320" cy="250" r="19" fill="#F59E0B"/><circle cx="370" cy="250" r="19" fill="#22D3EE"/><circle cx="420" cy="250" r="19" fill="#F59E0B"/><circle cx="470" cy="250" r="19" fill="#0B1324"/>
+    <!-- Row 5 -->
+    <circle cx="170" cy="298" r="19" fill="#22D3EE"/><circle cx="220" cy="298" r="19" fill="#F59E0B"/><circle cx="270" cy="298" r="19" fill="#22D3EE"/><circle cx="320" cy="298" r="19" fill="#F59E0B"/><circle cx="370" cy="298" r="19" fill="#F59E0B"/><circle cx="420" cy="298" r="19" fill="#22D3EE"/><circle cx="470" cy="298" r="19" fill="#0B1324"/>
+  </g>
+  <!-- Winning diagonal highlight -->
+  <line x1="220" y1="250" x2="370" y2="154" stroke="#E0F2FE" stroke-width="5" stroke-linecap="round" opacity="0.8"/>
+</svg>

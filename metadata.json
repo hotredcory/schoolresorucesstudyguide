@@ -1,0 +1,6 @@
+{
+  "name": "NovaArcade",
+  "description": "An unblocked web games portal built with HTML, CSS, and JavaScript, powered by a JSON iframe game catalog.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

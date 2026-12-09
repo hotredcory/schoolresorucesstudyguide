@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Memory Matrix</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    body { background: #070d19; color: #f8fafc; font-family: system-ui, -apple-system, sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; gap: 14px; padding: 14px; }
+    .hud { width: 360px; max-width: 92vw; display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 14px; font-variant-numeric: tabular-nums; }
+    .btn { background: #22d3ee; color: #061325; border: none; border-radius: 8px; padding: 7px 14px; font-weight: 700; cursor: pointer; }
+    .grid {
+      display: grid;
+      gap: 10px;
+      width: 360px;
+      max-width: 92vw;
+      aspect-ratio: 1;
+      background: #0f1a30;
+      padding: 14px;
+      border-radius: 16px;
+      border: 1px solid rgba(148,163,184,0.2);
+    }
+    .tile {
+      border: none;
+      border-radius: 10px;
+      background: #1e293b;
+      cursor: pointer;
+      transition: background-color 140ms ease, transform 120ms ease;
+    }
+    .tile:hover { transform: scale(1.03); }
+    .tile.lit { background: #38bdf8; }
+    .tile.ok { background: #10b981; }
+    .tile.bad { background: #f43f5e; }
+    .status { font-size: 14px; color: #cbd5e1; }
+  </style>
+</head>
+<body>
+  <div class="hud">
+    <span>Level: <strong id="lvl">1</strong></span>
+    <span>Best: <strong id="best">1</strong></span>
+    <button class="btn" id="restart" type="button">Restart</button>
+  </div>
+  <div class="grid" id="grid"></div>
+  <div class="status" id="status">Watch the lit tiles...</div>
+  <script>
+    const gridEl = document.getElementById('grid');
+    const lvlEl = document.getElementById('lvl');
+    const bestEl = document.getElementById('best');
+    const statusEl = document.getElementById('status');
+
+    let level = 1, best = Number(localStorage.getItem('nova_mem_best') || 1);
+    let target = new Set(), found = new Set(), phase = 'show', timer = null;
+    bestEl.textContent = best;
+
+    function startLevel(n) {
+      if (timer) clearTimeout(timer);
+      level = n;
+      if (level > best) { best = level; localStorage.setItem('nova_mem_best', String(best)); }
+      lvlEl.textContent = level;
+      bestEl.textContent = best;
+      const size = level < 4 ? 3 : level < 8 ? 4 : 5;
+      const count = Math.min(size * size - 2, 2 + level);
+      target = new Set();
+      found = new Set();
+      while (target.size < count) target.add(Math.floor(Math.random() * size * size));
+      phase = 'show';
+      statusEl.textContent = `Memorize ${count} highlighted tiles...`;
+      gridEl.style.gridTemplateColumns = `repeat(${size}, 1fr)`;
+      gridEl.innerHTML = '';
+      for (let i = 0; i < size * size; i++) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'tile' + (target.has(i) ? ' lit' : '');
+        btn.dataset.idx = String(i);
+        btn.setAttribute('aria-label', `Tile ${i + 1}`);
+        btn.addEventListener('click', () => pick(i, btn));
+        gridEl.appendChild(btn);
+      }
+      timer = setTimeout(() => {
+        gridEl.querySelectorAll('.tile').forEach(t => t.classList.remove('lit'));
+        phase = 'play';
+        statusEl.textContent = 'Now click all tiles that were lit!';
+      }, 1150);
+    }
+
+    function pick(idx, btn) {
+      if (phase !== 'play' || found.has(idx)) return;
+      if (target.has(idx)) {
+        found.add(idx);
+        btn.classList.add('ok');
+        if (found.size === target.size) {
+          phase = 'done';
+          statusEl.textContent = 'Perfect recall! Advancing to next level...';
+          timer = setTimeout(() => startLevel(level + 1), 800);
+        }
+      } else {
+        phase = 'over';
+        btn.classList.add('bad');
+        target.forEach(i => {
+          const t = gridEl.querySelector(`[data-idx="${i}"]`);
+          if (t && !found.has(i)) t.classList.add('lit');
+        });
+        statusEl.textContent = `Missed on Level ${level}! Click Restart to try again.`;
+      }
+    }
+
+    document.getElementById('restart').addEventListener('click', () => startLevel(1));
+    startLevel(1);
+  </script>
+</body>
+</html>

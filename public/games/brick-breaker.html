@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Brick Breaker</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    body { background: #070d19; color: #f8fafc; font-family: system-ui, -apple-system, sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; gap: 10px; }
+    .hud { width: 640px; max-width: 95vw; display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 14px; font-variant-numeric: tabular-nums; }
+    canvas { width: 640px; max-width: 95vw; aspect-ratio: 16/10; background: #0b1426; border: 1px solid rgba(148,163,184,0.2); border-radius: 12px; }
+    .btn { background: #22d3ee; color: #061325; border: none; border-radius: 8px; padding: 6px 14px; font-weight: 700; cursor: pointer; }
+    .msg { font-size: 12px; color: #94a3b8; }
+  </style>
+</head>
+<body>
+  <div class="hud">
+    <span>Score: <strong id="score">0</strong></span>
+    <span>Lives: <strong id="lives">3</strong></span>
+    <button class="btn" id="restart" type="button">Restart</button>
+  </div>
+  <canvas id="c" width="640" height="400"></canvas>
+  <div class="msg" id="msg">Move mouse or Left / Right arrows to steer paddle</div>
+  <script>
+    const canvas = document.getElementById('c');
+    const ctx = canvas.getContext('2d');
+    const scoreEl = document.getElementById('score');
+    const livesEl = document.getElementById('lives');
+    const msgEl = document.getElementById('msg');
+
+    const colors = ['#f43f5e', '#f59e0b', '#10b981', '#38bdf8'];
+    let paddle, ball, bricks, score, lives, keys = {}, over = false;
+
+    function buildBricks() {
+      bricks = [];
+      for (let r = 0; r < 4; r++) {
+        for (let c = 0; c < 8; c++) {
+          bricks.push({ x: 32 + c * 73, y: 38 + r * 30, w: 65, h: 20, color: colors[r], alive: true });
+        }
+      }
+    }
+
+    function resetBall() {
+      ball = { x: 320, y: 325, vx: 3.6 * (Math.random() < 0.5 ? 1 : -1), vy: -4.2, r: 8 };
+    }
+
+    function init() {
+      paddle = { x: 265, y: 362, w: 110, h: 14 };
+      score = 0; lives = 3; over = false;
+      scoreEl.textContent = '0'; livesEl.textContent = '3';
+      msgEl.textContent = 'Move mouse or Left / Right arrows to steer paddle';
+      buildBricks();
+      resetBall();
+    }
+
+    function loop() {
+      ctx.fillStyle = '#0b1426';
+      ctx.fillRect(0, 0, 640, 400);
+
+      if (!over) {
+        if (keys.ArrowLeft || keys.a) paddle.x -= 7;
+        if (keys.ArrowRight || keys.d) paddle.x += 7;
+        paddle.x = Math.max(8, Math.min(640 - paddle.w - 8, paddle.x));
+
+        ball.x += ball.vx;
+        ball.y += ball.vy;
+        if (ball.x - ball.r < 0 || ball.x + ball.r > 640) ball.vx *= -1;
+        if (ball.y - ball.r < 0) ball.vy *= -1;
+
+        if (ball.vy > 0 && ball.y + ball.r >= paddle.y && ball.y <= paddle.y + paddle.h && ball.x >= paddle.x && ball.x <= paddle.x + paddle.w) {
+          const hit = (ball.x - (paddle.x + paddle.w / 2)) / (paddle.w / 2);
+          ball.vx = hit * 5.4;
+          ball.vy = -Math.abs(ball.vy);
+        }
+
+        for (const b of bricks) {
+          if (!b.alive) continue;
+          if (ball.x + ball.r > b.x && ball.x - ball.r < b.x + b.w && ball.y + ball.r > b.y && ball.y - ball.r < b.y + b.h) {
+            b.alive = false;
+            ball.vy *= -1;
+            score += 25;
+            scoreEl.textContent = score;
+            break;
+          }
+        }
+
+        if (bricks.every(b => !b.alive)) {
+          buildBricks();
+          resetBall();
+          msgEl.textContent = 'Stage cleared! Fresh brick wall deployed.';
+        }
+
+        if (ball.y - ball.r > 400) {
+          lives--;
+          livesEl.textContent = lives;
+          if (lives <= 0) {
+            over = true;
+            msgEl.textContent = 'Game Over! Click Restart to play again.';
+          } else {
+            resetBall();
+          }
+        }
+      }
+
+      for (const b of bricks) {
+        if (!b.alive) continue;
+        ctx.fillStyle = b.color;
+        ctx.beginPath();
+        ctx.roundRect(b.x, b.y, b.w, b.h, 5);
+        ctx.fill();
+      }
+      ctx.fillStyle = '#22d3ee';
+      ctx.beginPath();
+      ctx.roundRect(paddle.x, paddle.y, paddle.w, paddle.h, 7);
+      ctx.fill();
+      ctx.fillStyle = '#f8fafc';
+      ctx.beginPath();
+      ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2);
+      ctx.fill();
+      requestAnimationFrame(loop);
+    }
+
+    canvas.addEventListener('mousemove', e => {
+      const rect = canvas.getBoundingClientRect();
+      const x = (e.clientX - rect.left) * (640 / rect.width);
+      paddle.x = Math.max(8, Math.min(640 - paddle.w - 8, x - paddle.w / 2));
+    });
+    window.addEventListener('keydown', e => { keys[e.key] = true; });
+    window.addEventListener('keyup', e => { keys[e.key] = false; });
+    document.getElementById('restart').addEventListener('click', init);
+    init();
+    loop();
+  </script>
+</body>
+</html>

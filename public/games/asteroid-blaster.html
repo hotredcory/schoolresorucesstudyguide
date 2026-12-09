@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Asteroid Blaster</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    body { background: #070d19; color: #f8fafc; font-family: system-ui, -apple-system, sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; gap: 10px; }
+    .hud { width: 700px; max-width: 95vw; display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 14px; font-variant-numeric: tabular-nums; }
+    canvas { width: 700px; max-width: 95vw; aspect-ratio: 16/10; background: #091021; border: 1px solid rgba(148,163,184,0.2); border-radius: 12px; }
+    .btn { background: #22d3ee; color: #061325; border: none; border-radius: 8px; padding: 6px 14px; font-weight: 700; cursor: pointer; }
+    .hint { font-size: 12px; color: #94a3b8; }
+  </style>
+</head>
+<body>
+  <div class="hud">
+    <span>Score: <strong id="score">0</strong></span>
+    <span>Shields: <strong id="lives">3</strong></span>
+    <button class="btn" id="restart" type="button">New Wave</button>
+  </div>
+  <canvas id="c" width="700" height="438"></canvas>
+  <div class="hint" id="hint">A/D or Left/Right to rotate · W/Up to thrust · Space to fire</div>
+  <script>
+    const canvas = document.getElementById('c');
+    const ctx = canvas.getContext('2d');
+    const scoreEl = document.getElementById('score');
+    const livesEl = document.getElementById('lives');
+    const hintEl = document.getElementById('hint');
+    const keys = {};
+    let ship, bullets, rocks, score, lives, cooldown, invuln, over;
+
+    function spawnRocks(count) {
+      for (let i = 0; i < count; i++) {
+        const edge = Math.random() < 0.5;
+        rocks.push({
+          x: edge ? Math.random() * 700 : (Math.random() < 0.5 ? 20 : 680),
+          y: edge ? (Math.random() < 0.5 ? 20 : 418) : Math.random() * 438,
+          vx: (Math.random() - 0.5) * 2.2,
+          vy: (Math.random() - 0.5) * 2.2,
+          r: 28
+        });
+      }
+    }
+
+    function init() {
+      ship = { x: 350, y: 219, a: -Math.PI / 2, vx: 0, vy: 0 };
+      bullets = [];
+      rocks = [];
+      score = 0;
+      lives = 3;
+      cooldown = 0;
+      invuln = 60;
+      over = false;
+      scoreEl.textContent = '0';
+      livesEl.textContent = '3';
+      hintEl.textContent = 'A/D or Left/Right to rotate · W/Up to thrust · Space to fire';
+      spawnRocks(5);
+    }
+
+    function loop() {
+      ctx.fillStyle = '#091021';
+      ctx.fillRect(0, 0, 700, 438);
+      if (!over) {
+        if (keys.ArrowLeft || keys.a || keys.A) ship.a -= 0.065;
+        if (keys.ArrowRight || keys.d || keys.D) ship.a += 0.065;
+        if (keys.ArrowUp || keys.w || keys.W) {
+          ship.vx += Math.cos(ship.a) * 0.14;
+          ship.vy += Math.sin(ship.a) * 0.14;
+        }
+        ship.vx *= 0.985; ship.vy *= 0.985;
+        ship.x = (ship.x + ship.vx + 700) % 700;
+        ship.y = (ship.y + ship.vy + 438) % 438;
+        if (cooldown > 0) cooldown--;
+        if (invuln > 0) invuln--;
+        if (keys[' '] && cooldown === 0) {
+          bullets.push({ x: ship.x + Math.cos(ship.a) * 14, y: ship.y + Math.sin(ship.a) * 14, vx: Math.cos(ship.a) * 7.5, vy: Math.sin(ship.a) * 7.5, life: 55 });
+          cooldown = 11;
+        }
+        bullets.forEach(b => { b.x = (b.x + b.vx + 700) % 700; b.y = (b.y + b.vy + 438) % 438; b.life--; });
+        bullets = bullets.filter(b => b.life > 0);
+        rocks.forEach(r => { r.x = (r.x + r.vx + 700) % 700; r.y = (r.y + r.vy + 438) % 438; });
+
+        for (let i = rocks.length - 1; i >= 0; i--) {
+          const r = rocks[i];
+          for (let j = bullets.length - 1; j >= 0; j--) {
+            const b = bullets[j];
+            if (Math.hypot(r.x - b.x, r.y - b.y) < r.r + 3) {
+              bullets.splice(j, 1);
+              rocks.splice(i, 1);
+              score += r.r > 20 ? 50 : 100;
+              scoreEl.textContent = score;
+              if (r.r > 18) {
+                rocks.push({ x: r.x, y: r.y, vx: r.vx + 1.1, vy: -r.vy, r: 15 });
+                rocks.push({ x: r.x, y: r.y, vx: -r.vx, vy: r.vy + 1.1, r: 15 });
+              }
+              break;
+            }
+          }
+        }
+        if (rocks.length === 0) spawnRocks(6);
+
+        if (invuln === 0) {
+          for (const r of rocks) {
+            if (Math.hypot(r.x - ship.x, r.y - ship.y) < r.r + 10) {
+              lives--;
+              livesEl.textContent = lives;
+              invuln = 90;
+              ship.x = 350; ship.y = 219; ship.vx = 0; ship.vy = 0;
+              if (lives <= 0) {
+                over = true;
+                hintEl.textContent = 'Hull breached! Click New Wave to launch again.';
+              }
+              break;
+            }
+          }
+        }
+      }
+
+      // Draw rocks
+      ctx.strokeStyle = '#94a3b8';
+      ctx.fillStyle = '#1e293b';
+      ctx.lineWidth = 2;
+      for (const r of rocks) {
+        ctx.beginPath();
+        ctx.arc(r.x, r.y, r.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+      // Draw bullets
+      ctx.fillStyle = '#38bdf8';
+      for (const b of bullets) {
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, 3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // Draw ship
+      if (!over && (invuln % 10 < 6)) {
+        ctx.save();
+        ctx.translate(ship.x, ship.y);
+        ctx.rotate(ship.a);
+        ctx.strokeStyle = '#22d3ee';
+        ctx.fillStyle = '#f8fafc';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(15, 0);
+        ctx.lineTo(-11, -9);
+        ctx.lineTo(-7, 0);
+        ctx.lineTo(-11, 9);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+      requestAnimationFrame(loop);
+    }
+
+    window.addEventListener('keydown', e => { if (['ArrowUp','ArrowLeft','ArrowRight',' '].includes(e.key)) e.preventDefault(); keys[e.key] = true; });
+    window.addEventListener('keyup', e => { keys[e.key] = false; });
+    document.getElementById('restart').addEventListener('click', init);
+    init();
+    loop();
+  </script>
+</body>
+</html>

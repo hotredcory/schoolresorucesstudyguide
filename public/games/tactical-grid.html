@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tactical Grid</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    body { background: #070d19; color: #f8fafc; font-family: system-ui, -apple-system, sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; gap: 12px; padding: 12px; }
+    .hud { width: 440px; max-width: 94vw; display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 14px; }
+    .btn { background: #22d3ee; color: #061325; border: none; border-radius: 8px; padding: 7px 14px; font-weight: 700; cursor: pointer; }
+    .board {
+      background: #172554;
+      border: 2px solid rgba(59,130,246,0.4);
+      border-radius: 16px;
+      padding: 12px;
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 8px;
+      width: 440px;
+      max-width: 94vw;
+    }
+    .cell {
+      aspect-ratio: 1;
+      border-radius: 50%;
+      background: #0a1224;
+      border: 2px solid rgba(148,163,184,0.12);
+      cursor: pointer;
+      transition: transform 120ms ease;
+    }
+    .cell:hover { transform: scale(1.06); }
+    .p1 { background: #22d3ee; border-color: #a5f3fc; }
+    .p2 { background: #f59e0b; border-color: #fde68a; }
+    .status { font-size: 14px; color: #cbd5e1; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <div class="hud">
+    <span>You (Cyan): <strong id="s1">0</strong></span>
+    <span>CPU (Gold): <strong id="s2">0</strong></span>
+    <button class="btn" id="reset" type="button">New Board</button>
+  </div>
+  <div class="board" id="board"></div>
+  <div class="status" id="status">Your turn — click any column to drop a disc.</div>
+  <script>
+    const R = 6, C = 7;
+    const boardEl = document.getElementById('board');
+    const statusEl = document.getElementById('status');
+    const s1El = document.getElementById('s1');
+    const s2El = document.getElementById('s2');
+    let grid, over, busy, s1 = 0, s2 = 0;
+
+    function init() {
+      grid = Array.from({ length: R }, () => Array(C).fill(0));
+      over = false; busy = false;
+      statusEl.textContent = 'Your turn — click any column to drop a disc.';
+      render();
+    }
+
+    function drop(col, player) {
+      for (let r = R - 1; r >= 0; r--) {
+        if (grid[r][col] === 0) { grid[r][col] = player; return r; }
+      }
+      return -1;
+    }
+
+    function checkWin(p) {
+      const dirs = [[0,1],[1,0],[1,1],[1,-1]];
+      for (let r = 0; r < R; r++) {
+        for (let c = 0; c < C; c++) {
+          if (grid[r][c] !== p) continue;
+          for (const [dr, dc] of dirs) {
+            let k = 1;
+            while (k < 4) {
+              const nr = r + dr * k, nc = c + dc * k;
+              if (nr < 0 || nr >= R || nc < 0 || nc >= C || grid[nr][nc] !== p) break;
+              k++;
+            }
+            if (k === 4) return true;
+          }
+        }
+      }
+      return false;
+    }
+
+    function cpuMove() {
+      const valid = [];
+      for (let c = 0; c < C; c++) if (grid[0][c] === 0) valid.push(c);
+      if (!valid.length) return;
+      // Try winning move, then blocking move, else prefer center
+      for (const target of [2, 1]) {
+        for (const c of valid) {
+          const r = drop(c, target);
+          const wins = checkWin(target);
+          grid[r][c] = 0;
+          if (wins) return finishCpu(c);
+        }
+      }
+      valid.sort((a, b) => Math.abs(a - 3) - Math.abs(b - 3));
+      finishCpu(valid[0]);
+    }
+
+    function finishCpu(col) {
+      drop(col, 2);
+      render();
+      if (checkWin(2)) {
+        over = true; s2++; s2El.textContent = s2;
+        statusEl.textContent = 'CPU connected four! Click New Board to rematch.';
+      } else if (grid[0].every(v => v !== 0)) {
+        over = true; statusEl.textContent = 'Draw board!';
+      } else {
+        statusEl.textContent = 'Your turn — click any column to drop a disc.';
+      }
+      busy = false;
+    }
+
+    function handleCol(col) {
+      if (over || busy || grid[0][col] !== 0) return;
+      drop(col, 1);
+      render();
+      if (checkWin(1)) {
+        over = true; s1++; s1El.textContent = s1;
+        statusEl.textContent = 'Victory! You connected four in a row!';
+        return;
+      }
+      if (grid[0].every(v => v !== 0)) { over = true; statusEl.textContent = 'Draw board!'; return; }
+      busy = true;
+      statusEl.textContent = 'CPU thinking...';
+      setTimeout(cpuMove, 450);
+    }
+
+    function render() {
+      boardEl.innerHTML = '';
+      for (let r = 0; r < R; r++) {
+        for (let c = 0; c < C; c++) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'cell' + (grid[r][c] === 1 ? ' p1' : grid[r][c] === 2 ? ' p2' : '');
+          btn.setAttribute('aria-label', `Row ${r + 1}, Column ${c + 1}`);
+          btn.addEventListener('click', () => handleCol(c));
+          boardEl.appendChild(btn);
+        }
+      }
+    }
+
+    document.getElementById('reset').addEventListener('click', init);
+    init();
+  </script>
+</body>
+</html>
